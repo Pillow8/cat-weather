@@ -51,6 +51,32 @@ export interface CurrentWeather {
   weatherCode: number | null;
 }
 
+export interface AirQualitySnapshot {
+  observedAt: string | null;
+  /** Data origin: 'waqi' = real ground monitoring station; 'cams' = Open-Meteo CAMS global model fallback. */
+  source?: 'waqi' | 'cams';
+  /** 'aqi' when pm25/pm10/ozone are US AQI sub-indices (WAQI); 'concentration' when μg/m³ (CAMS). */
+  valueMode?: 'aqi' | 'concentration';
+  /** Ground monitoring station name when available (e.g. "广州体育西"). */
+  stationName?: string | null;
+  /** US AQI scale (0-500). */
+  usAqi: number | null;
+  /** PM2.5 reading (US AQI sub-index for WAQI, or μg/m³ for CAMS). */
+  pm25: number | null;
+  /** PM10 reading (US AQI sub-index for WAQI, or μg/m³ for CAMS). */
+  pm10: number | null;
+  /** Ground-level ozone O3 reading. */
+  ozone: number | null;
+  /** Nitrogen dioxide NO2 reading. */
+  nitrogenDioxide: number | null;
+  /** Current UV index (from Open-Meteo). */
+  uvIndex: number | null;
+  /** Client epoch timestamp when this air-quality payload was fetched. */
+  fetchedAtMs?: number;
+  /** Required upstream attributions for ground station feeds (e.g. WAQI + monitoring agency). */
+  attributions?: string[];
+}
+
 export interface DailyForecastItem {
   /** Target-city calendar date "YYYY-MM-DD". */
   date: string;
@@ -64,6 +90,8 @@ export interface DailyForecastItem {
   tempMax: number | null;
   /** Daily max precipitation probability (0-100, includes snow). */
   precipProbMax: number | null;
+  /** Daily peak UV index (from Open-Meteo daily uv_index_max). */
+  uvIndexMax?: number | null;
 }
 
 export interface CoolingAssessment {
@@ -93,9 +121,13 @@ export interface WeatherSnapshot {
   current: CurrentWeather;
   todayMin: number | null;
   todayMax: number | null;
+  /** Today's daytime peak UV index (from Open-Meteo Forecast daily uv_index_max). */
+  todayUvMax?: number | null;
   cooling: CoolingAssessment;
   /** Today + next 4 days (up to 5 items). */
   forecast5Days: DailyForecastItem[];
+  /** Optional foreign air quality metrics (Open-Meteo CAMS). */
+  airQuality?: AirQualitySnapshot | null;
   /** Retained aligned raw daily map so midnight rollovers can re-project dates accurately. */
   dailyByDate?: Record<
     string,
@@ -104,6 +136,7 @@ export interface WeatherSnapshot {
       tempMax: number | null;
       tempMin: number | null;
       precipProbMax: number | null;
+      uvIndexMax?: number | null;
     }
   >;
 }
@@ -122,6 +155,8 @@ export type WeatherRiskCode =
   | 'freezing_night'
   | 'cooling'
   | 'fog'
+  | 'poor_air'
+  | 'high_uv'
   | 'temp_swing';
 
 export interface WeatherRisk {
@@ -187,6 +222,8 @@ export interface WeatherController {
   requestCurrentLocation(): Promise<void>;
   /** Refresh active location weather (coalesces in-flight requests). */
   refresh(force?: boolean): Promise<void>;
+  /** Retry an explicitly failed city switch or active weather request from the notice bar. */
+  retryNoticeAction(): Promise<void>;
   /** Re-project dates / refresh if midnight rolled over or cache TTL expired on visibility resume. */
   handleVisibilityResume(): Promise<void>;
   /** Dismiss non-blocking notice bar. */

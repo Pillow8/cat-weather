@@ -1,0 +1,42 @@
+:root {
+  /* Low-saturation warm paper palette */
+  --bg-page: #faf6f0;
+  --bg-card: #f3ece2;
+  --bg-card-hover: #ece3d6;
+  --bg-pill: #efe7dc;
+  --border-subtle: #e6ddd0;
+  --border-strong: #d5c8b7;
+
+  /* Ink & muted neutrals */
+  --ink-primary: #2f2a26;
+  --ink-secondary: #7a7067;
+  --ink-tertiary: #a2978b;
+
+  /* Restrained semantic accents */
+  --accent-warm: #c67d53;
+  --accent-warm-soft: rgba(198, 125, 83, 0.12);
+  --accent-cool: #6e8594;
+  --accent-cool-soft: rgba(110, 133, 148, 0.12);
+
+  /* Typography */
+  --font-sans: 'PingFang SC', 'Hiragino Sans GB', -apple-system, BlinkMacSystemFont,
+    'Helvetica Neue', 'Noto Sans SC', sans-serif;
+
+  /* Radii & spacing */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+
+  --container-max: 430px;
+  --transition-fast: 160ms ease;
+  --transition-base: 240ms ease;
+}

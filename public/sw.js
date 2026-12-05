@@ -2,10 +2,11 @@ const SHELL_CACHE = 'cat-weather-shell-v1';
 const SHELL_ASSETS = [
   '/',
   '/index.html',
-  '/manifest.webmanifest',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/apple-touch-icon.png',
+  '/manifest.webmanifest?v=2',
+  '/icons/icon-192.png?v=2',
+  '/icons/icon-512.png?v=2',
+  '/icons/apple-touch-icon.png?v=2',
+  /* __VITE_PRECACHE_ASSETS__ */
 ];
 
 self.addEventListener('install', (event) => {
@@ -38,9 +39,9 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // Never intercept cross-origin API calls (Open-Meteo / BigDataCloud);
-  // weather caching is handled explicitly in application storage with TTL rules.
-  if (url.origin !== self.location.origin) {
+  // Never intercept cross-origin API calls or same-origin /api/ functions;
+  // weather & air-quality caching is handled explicitly in application storage with TTL rules.
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) {
     return;
   }
 
