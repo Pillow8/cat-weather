@@ -1,3 +1,4 @@
+import { uvLevel } from '../domain/weatherValues';
 import type { AirQualitySnapshot } from '../domain/types';
 
 interface AirQualityCardProps {
@@ -60,7 +61,7 @@ function formatUvSub(uv: number | null, todayUvMax: number | null | undefined, i
   if (uv === null || !Number.isFinite(uv)) {
     return hasPeak ? `日峰 ${todayUvMax.toFixed(1)}` : '指数';
   }
-  const level = uv < 3 ? '较弱' : uv < 6 ? '中等' : uv < 8 ? '偏强' : '很强';
+  const level = uvLevel(uv);
   if (hasPeak && todayUvMax - uv >= 1.2) {
     return `${level} · 峰 ${todayUvMax.toFixed(1)}`;
   }
@@ -154,6 +155,7 @@ export function AirQualityCard({ airQuality, todayUvMax = null, isDay = null }: 
             title={`${metric.label}：${TIER_DESC[metric.tier]}`}
           >
             <span
+              role="img"
               className={`aqi-dot aqi-dot--${metric.tier}`}
               aria-label={`${metric.label}状态：${TIER_DESC[metric.tier]}`}
             />

@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AppWeatherState, CityLocation, WeatherRisk } from './domain/types';
+import { useAtmosphereTheme } from './components/useAtmosphereTheme';
+import { GlassSheet } from './components/GlassSheet';
 import { formatChinaWind } from './domain/airQualityScale';
 import { getPetBreed, type PetBreedId } from './domain/petCatalog';
 import { createWeatherController } from './domain/locationMachine';
@@ -16,6 +18,7 @@ import {
 import { loadSavedPetBreed, savePetBreed } from './storage/petPreference';
 import { PetStage } from './components/pet/PetStage';
 import { PetPicker } from './components/PetPicker';
+import { Pet3DGatePreview } from './components/Pet3DGatePreview';
 import { ShowcaseGallery } from './components/ShowcaseGallery';
 import { CitySearchBar } from './components/CitySearchBar';
 import { AirQualityCard } from './components/AirQualityCard';
@@ -30,6 +33,36 @@ function formatTemp(value: number | null | undefined, withUnit = true): string {
 function formatHumidity(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—';
   return `${Math.round(value)}%`;
+}
+
+function formatApparentSub(
+  apparent: number | null | undefined,
+  actual: number | null | undefined,
+): string {
+  const hasApparent = apparent !== null && apparent !== undefined && Number.isFinite(apparent);
+  const hasActual = actual !== null && actual !== undefined && Number.isFinite(actual);
+  if (hasApparent && hasActual) {
+    const diff = Math.round(apparent) - Math.round(actual);
+    if (diff <= -2) return `比实测低 ${Math.abs(diff)}°`;
+    if (diff >= 2) return `比实测高 ${diff}°`;
+    return '与实测接近';
+  }
+  if (hasApparent) {
+    if (apparent < 10) return '体感偏冷';
+    if (apparent < 20) return '体感凉爽';
+    if (apparent < 27) return '体感舒适';
+    return '体感偏热';
+  }
+  return '—';
+}
+
+function formatHumiditySub(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return '—';
+  if (value < 30) return '较干燥';
+  if (value < 45) return '偏干爽';
+  if (value <= 65) return '适宜舒适';
+  if (value <= 80) return '偏潮湿';
+  return '空气潮湿';
 }
 
 function formatWind(kmh: number | null | undefined): { main: string; sub: string } {
@@ -60,14 +93,23 @@ function riskTagClass(risk: WeatherRisk): string {
 }
 
 export function App() {
-  const isShowcaseMode =
-    typeof window !== 'undefined' &&
-    new URLSearchParams(window.location.search).get('preview') === 'showcase';
+  const preview = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('preview');
+  if (preview === 'showcase') return <ShowcaseGallery />;
+  if (preview === '3d-gate') return <Pet3DGatePreview />;
+  return <WeatherApp />;
+}
 
+function WeatherApp() {
   const controller = useMemo(() => createWeatherController(), []);
+  const cityTriggerRef = useRef<HTMLButtonElement>(null);
   const [state, setState] = useState<AppWeatherState>(() => controller.getState());
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [petPickerOpen, setPetPickerOpen] = useState(false);
+  const [sheet, setSheet] = useState<{
+    kind: 'city' | 'pet';
+    trigger: HTMLButtonElement;
+  } | null>(null);
+  const searchOpen = sheet?.kind === 'city';
+  const petPickerOpen = sheet?.kind === 'pet';
+  const closeSheet = () => setSheet(null);
   const [petBreed, setPetBreed] = useState<PetBreedId>(() => loadSavedPetBreed());
   const [favorites, setFavorites] = useState<CityLocation[]>(() => loadFavoriteCities());
   const [favoriteHint, setFavoriteHint] = useState<string | null>(null);
@@ -89,7 +131,6 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (isShowcaseMode) return;
     const unsubscribe = controller.subscribe(setState);
     void controller.bootstrap();
 
@@ -117,14 +158,22 @@ export function App() {
       window.removeEventListener('online', onOnline);
       controller.dispose();
     };
-  }, [controller, isShowcaseMode]);
-
-  if (isShowcaseMode) {
-    return <ShowcaseGallery />;
-  }
+  }, [controller]);
 
   const { activeLocation, snapshot, presentation, phase, isRefreshing, isLocating, isOfflineCache, notice } =
     state;
+  // The controller republishes the snapshot every visible minute and on resume.
+  const nowMs = Date.now();
+  const { polarity, weatherKey } = useAtmosphereTheme(snapshot, presentation?.mood ?? 'cloudy', nowMs);
+
+  const openCitySearch = (trigger: HTMLButtonElement) => {
+    if (phase === 'onboarding') {
+      document.querySelector<HTMLInputElement>('.onboarding-card .search-input')?.focus();
+      return;
+    }
+    setSheet({ kind: 'city', trigger });
+  };
+
   const activePet = getPetBreed(petBreed);
 
   const wind = formatWind(snapshot?.current.windSpeedKmh);
@@ -162,18 +211,18 @@ export function App() {
 
   return (
     <div className="app-shell">
+      <div key={polarity + weatherKey} className="atmosphere-bg" aria-hidden="true" />
       {/* Top Bar */}
       <header className="top-bar">
         <div className="top-bar__left">
           <button
+            ref={cityTriggerRef}
             type="button"
             className="city-trigger"
-            aria-expanded={searchOpen}
+            aria-haspopup={phase === 'onboarding' ? undefined : 'dialog'}
+            aria-expanded={phase === 'onboarding' ? undefined : searchOpen}
             aria-label={activeLocation ? `切换城市，当前 ${activeLocation.name}` : '选择城市'}
-            onClick={() => {
-              setPetPickerOpen(false);
-              setSearchOpen((open) => !open);
-            }}
+            onClick={(event) => openCitySearch(event.currentTarget)}
           >
             <span className="city-trigger__name">{activeLocation?.name ?? '小猫天气'}</span>
             <svg
@@ -221,11 +270,7 @@ export function App() {
             aria-label="使用当前位置"
             title="使用当前位置"
             disabled={isLocating}
-            onClick={() => {
-              setSearchOpen(false);
-              setPetPickerOpen(false);
-              void controller.requestCurrentLocation();
-            }}
+            onClick={() => void controller.requestCurrentLocation()}
           >
             <svg
               className={isLocating ? 'spin' : undefined}
@@ -252,10 +297,8 @@ export function App() {
             aria-expanded={petPickerOpen}
             aria-label={`切换猫狗品种，当前 ${activePet.name}`}
             title={`切换宠物（当前：${activePet.name}）`}
-            onClick={() => {
-              setSearchOpen(false);
-              setPetPickerOpen((open) => !open);
-            }}
+            aria-haspopup="dialog"
+            onClick={(event) => setSheet({ kind: 'pet', trigger: event.currentTarget })}
           >
             {activePet.species === 'cat' ? (
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -289,40 +332,42 @@ export function App() {
           </button>
         </div>
 
-        <div className="top-bar__right">
-          {snapshot && (
-            <span className={`updated-tag${isOfflineCache ? ' updated-tag--offline' : ''}`}>
-              {formatObservedTag(snapshot.current.observedAt, isOfflineCache, activeLocation?.name)}
-            </span>
-          )}
-          {activeLocation && (
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label="刷新天气"
-              title="刷新天气"
-              disabled={isRefreshing}
-              onClick={() => void controller.refresh(true)}
-            >
-              <svg
-                className={isRefreshing ? 'spin' : undefined}
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                aria-hidden="true"
+        {(snapshot || activeLocation) && (
+          <div className="top-bar__right">
+            {snapshot && (
+              <span className={`updated-tag${isOfflineCache ? ' updated-tag--offline' : ''}`}>
+                {formatObservedTag(snapshot.current.observedAt, isOfflineCache, activeLocation?.name)}
+              </span>
+            )}
+            {activeLocation && (
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label="刷新天气"
+                title="刷新天气"
+                disabled={isRefreshing}
+                onClick={() => void controller.refresh(true)}
               >
-                <path
-                  d="M19.5 12A7.5 7.5 0 1 1 17.2 6.6M19.5 4.5V8.5H15.5"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </button>
-          )}
-        </div>
+                <svg
+                  className={isRefreshing ? 'spin' : undefined}
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M19.5 12A7.5 7.5 0 1 1 17.2 6.6M19.5 4.5V8.5H15.5"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+            )}
+          </div>
+        )}
       </header>
 
       {/* Compact Horizontal Favorite Cities Quick-Switch Bar (Option B) */}
@@ -337,11 +382,7 @@ export function App() {
                 type="button"
                 className={`fav-pill${isActive ? ' fav-pill--active' : ''}`}
                 aria-current={isActive ? 'location' : undefined}
-                onClick={() => {
-                  setSearchOpen(false);
-                  setPetPickerOpen(false);
-                  void controller.selectCity(city);
-                }}
+                onClick={() => void controller.selectCity(city)}
               >
                 {label}
               </button>
@@ -385,7 +426,7 @@ export function App() {
               <button
                 type="button"
                 className="notice-bar__link"
-                onClick={() => setSearchOpen(true)}
+                onClick={(event) => openCitySearch(event.currentTarget)}
               >
                 搜城市
               </button>
@@ -402,39 +443,44 @@ export function App() {
         </div>
       )}
 
-      {/* Inline City Search Panel (never steals focus on fallback) */}
-      {searchOpen && (
-        <CitySearchBar
-          activeCity={activeLocation}
-          activeCityId={activeLocation?.id}
-          autoFocus
-          favorites={favorites}
-          favoriteHint={favoriteHint}
-          onToggleFavorite={handleToggleFavorite}
-          onRemoveFavorite={handleRemoveFavorite}
-          onSelectCity={(city) => {
-            void controller.selectCity(city);
-          }}
-          onClose={() => setSearchOpen(false)}
-        />
-      )}
-
-      {/* Inline Pet Breed Picker Panel */}
-      {petPickerOpen && (
-        <PetPicker
-          activeBreed={petBreed}
-          onSelectBreed={handleSelectBreed}
-          onClose={() => setPetPickerOpen(false)}
-        />
+      {sheet && (
+        <GlassSheet
+          label={searchOpen ? '选择城市' : '选择天气小伙伴'}
+          trigger={sheet.trigger}
+          fallbackTrigger={cityTriggerRef.current}
+          onClose={closeSheet}
+        >
+          {searchOpen ? (
+            <CitySearchBar
+              activeCity={activeLocation}
+              activeCityId={activeLocation?.id}
+              autoFocus
+              favorites={favorites}
+              favoriteHint={favoriteHint}
+              onToggleFavorite={handleToggleFavorite}
+              onRemoveFavorite={handleRemoveFavorite}
+              onSelectCity={(city) => void controller.selectCity(city)}
+              onClose={closeSheet}
+            />
+          ) : (
+            <PetPicker
+              activeBreed={petBreed}
+              onSelectBreed={handleSelectBreed}
+              onClose={closeSheet}
+            />
+          )}
+        </GlassSheet>
       )}
 
       {/* Main Content */}
       <main>
         {phase === 'onboarding' && (
           <section className="onboarding-stage" aria-label="首次使用选择城市">
-            <PetStage breedId={petBreed} mood="cloudy" snapshot={null} showOutfitSummary={false} />
-            <h1 className="onboarding-title">选一座城市，看看今天怎么穿</h1>
-            <p className="onboarding-sub">点一下定位，或直接挑你常待的城市</p>
+            <div className="onboarding-intro">
+              <PetStage breedId={petBreed} mood="cloudy" snapshot={null} showOutfitSummary={false} />
+              <h1 className="onboarding-title">选一座城市，看看今天怎么穿</h1>
+              <p className="onboarding-sub">点一下定位，或直接挑你常待的城市</p>
+            </div>
 
             <div className="onboarding-card">
               <button
@@ -492,7 +538,7 @@ export function App() {
               >
                 重新加载
               </button>
-              <button type="button" className="subtle-btn" onClick={() => setSearchOpen(true)}>
+              <button type="button" className="subtle-btn" onClick={(event) => openCitySearch(event.currentTarget)}>
                 切换城市
               </button>
             </div>
@@ -500,10 +546,25 @@ export function App() {
         )}
 
         {snapshot && presentation && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-            {/* Pet Scene Hero + Advice */}
-            <section className="cat-stage" aria-label="天气小伙伴与穿衣提醒">
+          <div className="weather-view">
+            {/* Pet Scene Hero + Advice (kept mounted across city switches so single 3D WebGL renderer is reused) */}
+            <section className="cat-stage" aria-label="当前天气、天气小伙伴与穿衣提醒">
+              <div key={activeLocation?.id} className="temp-hero city-fade">
+                <div className="temp-hero__value">
+                  {formatTemp(snapshot.current.temperature, true)}
+                </div>
+                <div className="temp-hero__meta">
+                  <span>{presentation.weatherLabel}</span>
+                  <span>
+                    最低 {formatTemp(snapshot.todayMin)} · 最高 {formatTemp(snapshot.todayMax)}
+                  </span>
+                </div>
+              </div>
+
               <PetStage
+                enable3D={true}
+                paused={Boolean(sheet)}
+                nowMs={nowMs}
                 breedId={petBreed}
                 mood={presentation.mood}
                 snapshot={snapshot}
@@ -511,7 +572,8 @@ export function App() {
                 showOutfitSummary={!presentation.adviceStale}
               />
               <p
-                className={`cat-advice${presentation.adviceStale ? ' cat-advice--stale' : ''}`}
+                key={`advice:${activeLocation?.id ?? 'none'}`}
+                className={`cat-advice city-fade${presentation.adviceStale ? ' cat-advice--stale' : ''}`}
               >
                 {presentation.advice}
               </p>
@@ -526,38 +588,46 @@ export function App() {
               )}
             </section>
 
-            {/* Current Temperature & 3 Core Metrics */}
-            <section className="current-panel" aria-label="当前天气实况">
-              <div className="temp-hero">
-                <div className="temp-hero__value">
-                  {formatTemp(snapshot.current.temperature, true)}
-                </div>
-                <div className="temp-hero__meta">
-                  <span>{presentation.weatherLabel}</span>
-                  <span className="meta-dot" aria-hidden="true" />
-                  <span>
-                    今日 {formatTemp(snapshot.todayMin)} / {formatTemp(snapshot.todayMax)}
-                  </span>
-                </div>
-              </div>
-
+            {/* Current metrics */}
+            <section key={`metrics:${activeLocation?.id ?? 'none'}`} className="current-panel city-fade" aria-label="当前天气实况">
               <div className="metrics-grid">
                 <div className="metric-card">
-                  <span className="metric-card__label">体感</span>
+                  <span className="metric-card__label">
+                    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <path d="M8 10.5V4a2 2 0 0 1 4 0v6.5a4 4 0 1 1-4 0ZM10 8v6m5-9h2m-2 3h1" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                    </svg>
+                    体感
+                  </span>
                   <span className="metric-card__value">
                     {formatTemp(snapshot.current.apparentTemperature)}
                   </span>
-                </div>
-                <div className="metric-card">
-                  <span className="metric-card__label">湿度</span>
-                  <span className="metric-card__value">
-                    {formatHumidity(snapshot.current.humidity)}
+                  <span className="metric-card__sub">
+                    {formatApparentSub(snapshot.current.apparentTemperature, snapshot.current.temperature)}
                   </span>
                 </div>
                 <div className="metric-card">
-                  <span className="metric-card__label">风力</span>
+                  <span className="metric-card__label">
+                    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <path d="M10 2C8 5 4 9 4 12a6 6 0 1 0 12 0c0-3-4-7-6-10ZM7 12a3 3 0 0 0 2 3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                    </svg>
+                    湿度
+                  </span>
+                  <span className="metric-card__value">
+                    {formatHumidity(snapshot.current.humidity)}
+                  </span>
+                  <span className="metric-card__sub">
+                    {formatHumiditySub(snapshot.current.humidity)}
+                  </span>
+                </div>
+                <div className="metric-card">
+                  <span className="metric-card__label">
+                    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <path d="M2 7h8a2.5 2.5 0 1 0-2.5-2.5M2 10h14a2 2 0 1 0-2-2M4 13h7a2.5 2.5 0 1 1-2.5 2.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                    </svg>
+                    风力
+                  </span>
                   <span className="metric-card__value">{wind.main}</span>
-                  {wind.sub && <span className="metric-card__sub">{wind.sub}</span>}
+                  <span className="metric-card__sub">{wind.sub || '—'}</span>
                 </div>
               </div>
             </section>

@@ -66,7 +66,7 @@ function resolveEffectiveTemp(snapshot: WeatherSnapshot | null): number | null {
   return max ?? min;
 }
 
-function resolveBackdrop(mood: CatMood, isDay: boolean | null): SceneBackdropId {
+export function resolveBackdrop(mood: CatMood, isDay: boolean | null): SceneBackdropId {
   switch (mood) {
     case 'sunny_day':
       return isDay === false ? 'sunny_night' : 'sunny_day';
@@ -85,6 +85,7 @@ function resolveBackdrop(mood: CatMood, isDay: boolean | null): SceneBackdropId 
     case 'chilly':
       return isDay === false ? 'sunny_night' : 'cloudy';
     case 'cloudy':
+      return 'cloudy';
     case 'unknown':
     default:
       return isDay === false ? 'sunny_night' : 'cloudy';

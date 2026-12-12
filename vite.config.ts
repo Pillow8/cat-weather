@@ -2,36 +2,30 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { defineConfig, type Plugin } from 'vite';
+import { shellAssets } from './scripts/shellAssets';
 import react from '@vitejs/plugin-react';
 
 function precacheSwAssets(): Plugin {
   return {
     name: 'precache-sw-assets',
     apply: 'build',
-    closeBundle() {
-      const distDir = path.resolve(process.cwd(), 'dist');
+    writeBundle(options, bundle) {
+      const distDir = path.resolve(options.dir ?? 'dist');
       const swPath = path.join(distDir, 'sw.js');
-      const assetsDir = path.join(distDir, 'assets');
-      if (!fs.existsSync(swPath) || !fs.existsSync(assetsDir)) return;
-
-      const assetUrls = fs
-        .readdirSync(assetsDir)
-        .filter((file) => /\.(js|css)$/.test(file))
+      const assetUrls = [...shellAssets(bundle), '/data/cn-regions.json'];
+      const optional3dUrls = Object.keys(bundle)
+        .filter((file) => /^assets\/(three|pet3d)-[\w-]+\.(js|css)$/.test(file))
         .sort()
-        .map((file) => `/assets/${file}`);
-
-      const cnRegionsPath = path.join(distDir, 'data', 'cn-regions.json');
-      if (fs.existsSync(cnRegionsPath)) {
-        assetUrls.push('/data/cn-regions.json');
-      }
-
-      if (assetUrls.length === 0) return;
-
+        .map((file) => `/${file}`);
       const original = fs.readFileSync(swPath, 'utf8');
-      const hasher = crypto.createHash('sha256').update(assetUrls.join(',')).update(original);
-      for (const extra of ['icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'manifest.webmanifest']) {
+      const hasher = crypto
+        .createHash('sha256')
+        .update(assetUrls.join(','))
+        .update(optional3dUrls.join(','))
+        .update(original);
+      for (const extra of ['index.html', 'data/cn-regions.json', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'manifest.webmanifest']) {
         const extraPath = path.join(distDir, extra);
-        if (fs.existsSync(extraPath)) hasher.update(fs.readFileSync(extraPath));
+        hasher.update(fs.readFileSync(extraPath));
       }
       const hash = hasher.digest('hex').slice(0, 8);
       const injected = original
@@ -39,6 +33,10 @@ function precacheSwAssets(): Plugin {
         .replace(
           '/* __VITE_PRECACHE_ASSETS__ */',
           assetUrls.map((url) => `'${url}',`).join('\n  '),
+        )
+        .replace(
+          '/* __VITE_OPTIONAL_3D_ASSETS__ */',
+          optional3dUrls.map((url) => `'${url}',`).join('\n  '),
         );
 
       fs.writeFileSync(swPath, injected, 'utf8');
@@ -48,6 +46,18 @@ function precacheSwAssets(): Plugin {
 
 export default defineConfig({
   plugins: [react(), precacheSwAssets()],
+  build: {
+    rollupOptions: {
+      output: {
+        onlyExplicitManualChunks: true,
+        manualChunks(id) {
+          if (id.endsWith('/three/build/three.core.js')) return 'three-core';
+          if (id.includes('/node_modules/three/')) return 'three';
+          if (id.includes('/src/components/pet3d/')) return 'pet3d';
+        },
+      },
+    },
+  },
   server: {
     host: true,
     port: 5173,

@@ -5,10 +5,10 @@ interface WeatherMiniIconProps {
   size?: number;
 }
 
-const INK = '#2F2A26';
-const WARM = '#C67D53';
-const COOL = '#6E8594';
-const MUTED = '#8D8276';
+const INK = 'var(--ink-primary)';
+const WARM = 'var(--accent-warm)';
+const COOL = 'var(--accent-cool)';
+const MUTED = 'var(--ink-secondary)';
 
 export function WeatherMiniIcon({ kind, size = 20 }: WeatherMiniIconProps) {
   return (

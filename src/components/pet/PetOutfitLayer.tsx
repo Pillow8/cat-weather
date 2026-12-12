@@ -705,7 +705,7 @@ export function PetAccessoryLayer({ rig, wardrobe }: Omit<OutfitLayerProps, 'moo
         <g>
           <path
             d={`M${cx - maskWidth * 0.45} ${muzzleY - 1.2} Q${cx - maskWidth * 0.64} ${muzzleY - 2}, ${cx - maskWidth * 0.72} ${muzzleY + 1.4}M${cx + maskWidth * 0.45} ${muzzleY - 1.2} Q${cx + maskWidth * 0.64} ${muzzleY - 2}, ${cx + maskWidth * 0.72} ${muzzleY + 1.4}`}
-            stroke="#8B8278"
+            stroke="#D6E9F6"
             strokeWidth="1.25"
             strokeLinecap="round"
             fill="none"
@@ -718,25 +718,25 @@ export function PetAccessoryLayer({ rig, wardrobe }: Omit<OutfitLayerProps, 'moo
                 width={maskWidth}
                 height="12.5"
                 rx="3.8"
-                fill="#FBF9F5"
-                stroke={INK}
+                fill="#7CC4EA"
+                stroke="#F0FAFF"
                 strokeWidth="1.55"
               />
-              <line x1={cx - 4} y1={muzzleY - 2.2} x2={cx + 4} y2={muzzleY - 2.2} stroke="#9EB0BA" strokeWidth="1.4" strokeLinecap="round" />
-              <line x1={cx - maskWidth * 0.34} y1={muzzleY + 0.8} x2={cx + maskWidth * 0.34} y2={muzzleY + 0.8} stroke="#B8C4CC" strokeWidth="1.15" strokeLinecap="round" />
-              <line x1={cx - maskWidth * 0.34} y1={muzzleY + 4.2} x2={cx + maskWidth * 0.34} y2={muzzleY + 4.2} stroke="#B8C4CC" strokeWidth="1.15" strokeLinecap="round" />
+              <line x1={cx - 4} y1={muzzleY - 2.2} x2={cx + 4} y2={muzzleY - 2.2} stroke="#FFFFFF" strokeWidth="1.4" strokeLinecap="round" />
+              <line x1={cx - maskWidth * 0.34} y1={muzzleY + 0.8} x2={cx + maskWidth * 0.34} y2={muzzleY + 0.8} stroke="#BCE8FC" strokeWidth="1.15" strokeLinecap="round" />
+              <line x1={cx - maskWidth * 0.34} y1={muzzleY + 4.2} x2={cx + maskWidth * 0.34} y2={muzzleY + 4.2} stroke="#BCE8FC" strokeWidth="1.15" strokeLinecap="round" />
             </>
           ) : (
             <>
               <path
                 d={`M${cx - maskWidth * 0.52} ${muzzleY} L${cx} ${muzzleY - 6.8} L${cx + maskWidth * 0.52} ${muzzleY} L${cx + maskWidth * 0.42} ${muzzleY + 8.5} Q${cx} ${muzzleY + 11}, ${cx - maskWidth * 0.42} ${muzzleY + 8.5} Z`}
-                fill="#E0E9EE"
-                stroke={INK}
+                fill="#5E9EC7"
+                stroke="#F0FAFF"
                 strokeWidth="1.65"
                 strokeLinejoin="round"
               />
-              <line x1={cx} y1={muzzleY - 5.8} x2={cx} y2={muzzleY + 8.4} stroke="#6E8594" strokeWidth="1.35" strokeLinecap="round" />
-              <line x1={cx - 4.2} y1={muzzleY - 3.6} x2={cx + 4.2} y2={muzzleY - 3.6} stroke="#5B6E7A" strokeWidth="1.8" strokeLinecap="round" />
+              <line x1={cx} y1={muzzleY - 5.8} x2={cx} y2={muzzleY + 8.4} stroke="#ACD5EE" strokeWidth="1.35" strokeLinecap="round" />
+              <line x1={cx - 4.2} y1={muzzleY - 3.6} x2={cx + 4.2} y2={muzzleY - 3.6} stroke="#E0F0FC" strokeWidth="1.8" strokeLinecap="round" />
             </>
           )}
         </g>

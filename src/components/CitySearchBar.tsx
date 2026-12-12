@@ -109,10 +109,16 @@ export function CitySearchBar({
 
   return (
     <div className="search-panel" role="region" aria-label="城市搜索">
+      {onClose && (
+        <div className="search-heading">
+          <strong>选择城市</strong>
+          <button type="button" className="search-clear" onClick={onClose}>收起</button>
+        </div>
+      )}
       <div className="search-input-wrap">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <circle cx="11" cy="11" r="6.5" stroke="#7A7067" strokeWidth="1.8" />
-          <path d="M16 16L20 20" stroke="#7A7067" strokeWidth="1.8" strokeLinecap="round" />
+          <circle cx="11" cy="11" r="6.5" stroke="currentColor" strokeWidth="1.8" />
+          <path d="M16 16L20 20" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
         </svg>
         <input
           ref={inputRef}
@@ -232,11 +238,6 @@ export function CitySearchBar({
                 <span>
                   我的收藏 · {favorites.length}/{MAX_FAVORITE_CITIES}
                 </span>
-                {onClose && (
-                  <button type="button" className="search-clear" onClick={onClose}>
-                    收起
-                  </button>
-                )}
               </div>
               <div className="city-chips">
                 {favorites.map((city) => {
@@ -276,11 +277,6 @@ export function CitySearchBar({
 
           <div className="search-section-label">
             <span>常用城市</span>
-            {onClose && favorites.length === 0 && (
-              <button type="button" className="search-clear" onClick={onClose}>
-                收起
-              </button>
-            )}
           </div>
           <div className="city-chips">
             {POPULAR_CITIES.map((city) => (

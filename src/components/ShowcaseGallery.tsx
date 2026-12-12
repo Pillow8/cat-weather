@@ -2,56 +2,7 @@ import { CAT_BREEDS, DOG_BREEDS, PET_BREEDS, type PetBreedId } from '../domain/p
 import { CITY_LANDMARKS, type CityLandmarkId } from '../domain/petSchedule';
 import type { CatMood, WeatherSnapshot } from '../domain/types';
 import { PetStage } from './pet/PetStage';
-
-const DAY_MS = Date.parse('2026-11-27T06:00:00Z');   // 14:00 Asia/Shanghai (awake)
-const SLEEP_MS = Date.parse('2026-11-26T15:30:00Z'); // 23:30 Asia/Shanghai (sleeping)
-
-function makeMockSnapshot(opts: {
-  temp: number;
-  wind?: number;
-  isDay?: boolean;
-  aqi?: number;
-  pm25?: number;
-  uv?: number;
-  cooling?: boolean;
-}): WeatherSnapshot {
-  return {
-    locationKey: 'preview',
-    timezone: 'Asia/Shanghai',
-    fetchedAtMs: DAY_MS,
-    targetDate: '2026-11-27',
-    current: {
-      observedAt: opts.isDay === false ? '2026-11-26T23:30' : '2026-11-27T14:00',
-      temperature: opts.temp,
-      apparentTemperature: opts.temp,
-      humidity: 55,
-      windSpeedKmh: opts.wind ?? 10,
-      isDay: opts.isDay ?? true,
-      weatherCode: 0,
-    },
-    todayMin: opts.temp - 4,
-    todayMax: opts.temp + 3,
-    cooling: {
-      isCooling: Boolean(opts.cooling),
-      deltaMaxC: opts.cooling ? -6 : 0,
-      yesterdayMaxC: opts.temp + 9,
-      todayMaxC: opts.temp + 3,
-    },
-    forecast5Days: [],
-    airQuality: {
-      observedAt: '2026-11-27T14:00',
-      source: 'waqi',
-      valueMode: 'concentration',
-      stationName: '实测站',
-      usAqi: opts.aqi ?? 42,
-      pm25: opts.pm25 ?? 22,
-      pm10: 36,
-      ozone: 45,
-      nitrogenDioxide: 20,
-      uvIndex: opts.uv ?? 2,
-    },
-  };
-}
+import { DAY_MS, SLEEP_MS, makeMockSnapshot } from './previewWeather';
 
 interface ScenarioCard {
   title: string;
@@ -92,7 +43,7 @@ export function ShowcaseGallery() {
         {LANDMARK_SCENARIOS.map((sc) => (
           <div key={sc.title} style={{ background: '#F3ECE2', borderRadius: 18, padding: 12 }}>
             <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 6, color: '#2F2A26', textAlign: 'center' }}>{sc.title}</div>
-            <PetStage breedId={sc.breedId} mood={sc.mood} snapshot={sc.snapshot} landmarkOverride={sc.landmark} nowMs={sc.nowMs} showOutfitSummary />
+            <PetStage enable3D={false} breedId={sc.breedId} mood={sc.mood} snapshot={sc.snapshot} landmarkOverride={sc.landmark} nowMs={sc.nowMs} showOutfitSummary />
           </div>
         ))}
       </div>
@@ -109,6 +60,7 @@ export function ShowcaseGallery() {
                 {item.cityName} · {item.landmarkLabel}
               </div>
               <PetStage
+                enable3D={false}
                 breedId={breed.id}
                 mood={isNightSample ? 'sunny_night' : 'sunny_day'}
                 snapshot={snap}
@@ -125,8 +77,8 @@ export function ShowcaseGallery() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 14, marginBottom: 28 }}>
         {CAT_BREEDS.map((b) => (
           <div key={b.id} style={{ background: '#F3ECE2', borderRadius: 18, padding: 12 }}>
-            <PetStage breedId={b.id} mood="cloudy" snapshot={mildSnapshot} nowMs={DAY_MS} showOutfitSummary />
-            <p style={{ margin: '6px 0 0', fontSize: 12, color: '#7A7067', textAlign: 'center' }}>{b.traitSummary}</p>
+            <PetStage enable3D={false} breedId={b.id} mood="cloudy" snapshot={mildSnapshot} nowMs={DAY_MS} showOutfitSummary />
+            <p style={{ margin: '6px 0 0', fontSize: 12, color: 'var(--ink-secondary)', textAlign: 'center' }}>{b.traitSummary}</p>
           </div>
         ))}
       </div>
@@ -135,8 +87,8 @@ export function ShowcaseGallery() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 14, marginBottom: 28 }}>
         {DOG_BREEDS.map((b) => (
           <div key={b.id} style={{ background: '#F3ECE2', borderRadius: 18, padding: 12 }}>
-            <PetStage breedId={b.id} mood="cloudy" snapshot={mildSnapshot} nowMs={DAY_MS} showOutfitSummary />
-            <p style={{ margin: '6px 0 0', fontSize: 12, color: '#7A7067', textAlign: 'center' }}>{b.traitSummary}</p>
+            <PetStage enable3D={false} breedId={b.id} mood="cloudy" snapshot={mildSnapshot} nowMs={DAY_MS} showOutfitSummary />
+            <p style={{ margin: '6px 0 0', fontSize: 12, color: 'var(--ink-secondary)', textAlign: 'center' }}>{b.traitSummary}</p>
           </div>
         ))}
       </div>
@@ -146,7 +98,7 @@ export function ShowcaseGallery() {
         {SCENARIOS.map((sc) => (
           <div key={sc.title} style={{ background: '#F3ECE2', borderRadius: 18, padding: 12 }}>
             <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 6, color: '#2F2A26', textAlign: 'center' }}>{sc.title}</div>
-            <PetStage breedId={sc.breedId} mood={sc.mood} snapshot={sc.snapshot} nowMs={sc.nowMs} showOutfitSummary />
+            <PetStage enable3D={false} breedId={sc.breedId} mood={sc.mood} snapshot={sc.snapshot} nowMs={sc.nowMs} showOutfitSummary />
           </div>
         ))}
       </div>

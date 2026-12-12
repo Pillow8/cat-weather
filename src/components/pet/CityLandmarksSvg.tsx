@@ -22,7 +22,7 @@ export function CityLandmarkLayer({ landmark, isNight, muted = false }: CityLand
   const opacity = muted ? 0.66 : isNight ? 0.88 : 0.9;
 
   return (
-    <g aria-hidden="true" opacity={opacity}>
+    <g aria-hidden="true" opacity={opacity} style={{ transform: 'translateX(var(--pet-parallax, 0px))' }}>
       <CityLandmarksCoreSvg landmark={landmark} p={palette} isNight={isNight} />
       <CityLandmarksProvincialSvg landmark={landmark} p={palette} isNight={isNight} />
       <CityLandmarksWorldSvg landmark={landmark} p={palette} isNight={isNight} />

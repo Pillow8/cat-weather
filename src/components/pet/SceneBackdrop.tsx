@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { CityLandmarkId } from '../../domain/petSchedule';
 import type { SceneBackdropId } from '../../domain/wardrobeEngine';
 import { CityLandmarkLayer } from './CityLandmarksSvg';
@@ -8,6 +9,7 @@ interface SceneLayerProps {
   isSleeping?: boolean;
   landmark?: CityLandmarkId;
   hasRainPoncho?: boolean;
+  skyOnly?: boolean;
 }
 
 const WARM = '#C67D53';
@@ -18,7 +20,8 @@ const INK = '#2F2A26';
  * Layer 0: Customized low-saturation warm-paper weather backdrop + minimalist city landmark silhouettes.
  * Supports full-weather nocturnal rendering when isNight is true (rainy night, cloudy night, snowy night, etc.).
  */
-export function SceneBackdrop({ backdrop, isNight: nightProp, landmark = null }: SceneLayerProps) {
+export function SceneBackdrop({ backdrop, isNight: nightProp, landmark = null, skyOnly = false }: SceneLayerProps) {
+  const gradient = useId();
   const isNight = nightProp ?? backdrop === 'sunny_night';
 
   const daySkyFill: Record<SceneBackdropId, string> = {
@@ -42,6 +45,23 @@ export function SceneBackdrop({ backdrop, isNight: nightProp, landmark = null }:
     stormy: '#2B323C',
     foggy: '#3B414B',
   };
+
+  if (skyOnly) {
+    const cool = ['rainy', 'stormy', 'snowy'].includes(backdrop);
+    const zenith = isNight ? '#242D49' : cool ? '#B8D0E0' : backdrop === 'windy' ? '#C7DFDB' : '#F5DAB9';
+    return (
+      <g aria-hidden="true">
+        <defs>
+          <linearGradient id={gradient} x2="0" y2="1">
+            <stop stopColor={zenith} />
+            <stop offset=".74" stopColor={isNight ? '#606483' : daySkyFill[backdrop]} />
+            <stop offset="1" stopColor={isNight ? '#424764' : cool ? '#D5E1EA' : '#EAD8C5'} />
+          </linearGradient>
+        </defs>
+        <rect x="8" y="8" width="264" height="184" rx="26" fill={`url(#${gradient})`} />
+      </g>
+    );
+  }
 
   const dayGroundFill: Record<SceneBackdropId, string> = {
     sunny_day: '#EFE4D2',

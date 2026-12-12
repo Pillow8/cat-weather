@@ -22,11 +22,10 @@ export function PetPicker({ activeBreed, onSelectBreed, onClose }: PetPickerProp
   return (
     <section className="pet-picker" aria-label="选择天气小伙伴">
       <div className="pet-picker__header">
-        <div className="pet-picker__tabs" role="tablist" aria-label="宠物品类">
+        <div className="pet-picker__tabs" role="group" aria-label="宠物品类">
           <button
             type="button"
-            role="tab"
-            aria-selected={tab === 'cat'}
+            aria-pressed={tab === 'cat'}
             className={`pet-picker__tab${tab === 'cat' ? ' is-active' : ''}`}
             onClick={() => setTab('cat')}
           >
@@ -34,8 +33,7 @@ export function PetPicker({ activeBreed, onSelectBreed, onClose }: PetPickerProp
           </button>
           <button
             type="button"
-            role="tab"
-            aria-selected={tab === 'dog'}
+            aria-pressed={tab === 'dog'}
             className={`pet-picker__tab${tab === 'dog' ? ' is-active' : ''}`}
             onClick={() => setTab('dog')}
           >
@@ -47,7 +45,7 @@ export function PetPicker({ activeBreed, onSelectBreed, onClose }: PetPickerProp
         </button>
       </div>
 
-      <div className="pet-picker__grid" role="tabpanel">
+      <div className="pet-picker__grid">
         {list.map((breed) => {
           const selected = breed.id === activeBreed;
           return (

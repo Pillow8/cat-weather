@@ -28,3 +28,7 @@ export function normalizeCityName(name: string): string {
   }
   return cleaned.replace(/市$/, '');
 }
+
+export function uvLevel(uv: number): string {
+  return uv < 3 ? '较弱' : uv < 6 ? '中等' : uv < 8 ? '偏强' : '很强';
+}

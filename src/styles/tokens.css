@@ -1,42 +1,83 @@
 :root {
-  /* Low-saturation warm paper palette */
-  --bg-page: #faf6f0;
-  --bg-card: #f3ece2;
-  --bg-card-hover: #ece3d6;
-  --bg-pill: #efe7dc;
-  --border-subtle: #e6ddd0;
-  --border-strong: #d5c8b7;
+  color-scheme: light;
+  --sky: #dce7fa;
+  --ink-primary: #172338;
+  --ink-secondary: #314258;
+  --ink-tertiary: #394b61;
+  --accent-warm: #7d3204;
+  --accent-warm-soft: #ffe5c7ed;
+  --accent-cool: #0c4b70;
+  --accent-cool-soft: #d6f1ffed;
+  --tier-excellent: #00563d;
+  --tier-good: #3b5306;
+  --tier-moderate: #793900;
+  --tier-poor: #902031;
 
-  /* Ink & muted neutrals */
-  --ink-primary: #2f2a26;
-  --ink-secondary: #7a7067;
-  --ink-tertiary: #a2978b;
+  --glass: rgb(255 255 255 / 49%);
+  --surface: rgb(255 255 255 / 42%);
+  --floating: rgb(255 255 255 / 81%);
+  --solid: #f7faff;
+  --rim: rgb(255 255 255 / 72%);
+  --glint: #fff;
+  --shine: rgb(255 255 255 / 57%);
+  --reflection: rgb(255 255 255 / 26%);
+  --line: rgb(31 58 95 / 16%);
+  --shadow: rgb(49 64 105 / 12%);
+  --scrim: rgb(18 27 55 / 31%);
+  --action: #204d78;
+  --on-action: white;
+  --range: linear-gradient(90deg, #197ba7, #299685 38%, #cf8a1a 68%, #d86539);
 
-  /* Restrained semantic accents */
-  --accent-warm: #c67d53;
-  --accent-warm-soft: rgba(198, 125, 83, 0.12);
-  --accent-cool: #6e8594;
-  --accent-cool-soft: rgba(110, 133, 148, 0.12);
-
-  /* Typography */
-  --font-sans: 'PingFang SC', 'Hiragino Sans GB', -apple-system, BlinkMacSystemFont,
-    'Helvetica Neue', 'Noto Sans SC', sans-serif;
-
-  /* Radii & spacing */
-  --radius-sm: 10px;
-  --radius-md: 16px;
-  --radius-lg: 22px;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'PingFang SC',
+    'Hiragino Sans GB', 'Noto Sans SC', sans-serif;
+  --spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --radius-sm: 14px;
+  --radius-md: 20px;
+  --radius-lg: 26px;
   --radius-pill: 999px;
+  --gutter: clamp(12px, 3.6vw, 22px);
+  --container-max: 514px;
+}
 
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-7: 32px;
+:root[data-glass-polarity='night'] {
+  color-scheme: dark;
+  --ink-primary: #fffaf2;
+  --ink-secondary: #e0e8fa;
+  --ink-tertiary: #c4d2e9;
+  --accent-warm: #ffd093;
+  --accent-warm-soft: #503429ed;
+  --accent-cool: #a4e2ff;
+  --accent-cool-soft: #173857ed;
+  --tier-excellent: #76edc8;
+  --tier-good: #ceee84;
+  --tier-moderate: #ffcc79;
+  --tier-poor: #ffadb1;
 
-  --container-max: 430px;
-  --transition-fast: 160ms ease;
-  --transition-base: 240ms ease;
+  --glass: rgb(15 22 42 / 60%);
+  --surface: rgb(20 29 48 / 62%);
+  --floating: rgb(13 19 35 / 88%);
+  --solid: #141b30;
+  --rim: rgb(209 226 255 / 19%);
+  --glint: rgb(248 251 255 / 32%);
+  --shine: rgb(209 227 255 / 13%);
+  --reflection: rgb(186 204 255 / 5%);
+  --line: rgb(200 217 255 / 20%);
+  --shadow: rgb(0 3 18 / 32%);
+  --scrim: rgb(1 4 15 / 55%);
+  --action: #b6deff;
+  --on-action: #101e34;
+  --range: linear-gradient(90deg, #6acfff, #68e6cc 38%, #ffdb70 68%, #ff9875);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root, :root[data-glass-polarity] {
+    --glass: var(--solid);
+    --surface: var(--solid);
+    --floating: var(--solid);
+    --shine: transparent;
+    --reflection: transparent;
+    --accent-warm-soft: var(--solid);
+    --accent-cool-soft: var(--solid);
+    --scrim: var(--sky);
+  }
 }
