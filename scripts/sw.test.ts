@@ -58,7 +58,7 @@ it('installs unhashed assets with cache reload, skips 3D cache, and prunes super
   expect(runtime.delete).toHaveBeenCalledWith({ url: 'https://example.test/assets/three-OLD.js' });
 });
 
-it('isolates runtime modules and preserves offline navigation after a failed optional fetch', async () => {
+it('isolates runtime modules and serves cached shell instantaneously on navigation with network fallback', async () => {
   const { dispatch, caches, runtime, fetch } = worker();
   await dispatch('fetch', '/assets/pet3d-X_2.js');
   expect(caches.open).toHaveBeenCalledWith('cat-weather-3d-v1');
@@ -68,4 +68,9 @@ it('isolates runtime modules and preserves offline navigation after a failed opt
   const response = await dispatch('fetch', '/?preview=3d-gate', 'navigate');
   expect(await response.text()).toBe('SVG shell');
   expect(caches.match).toHaveBeenCalledWith('/index.html', { cacheName: 'cat-weather-shell-v1' });
+  // When cache misses on a cold uncached install, falls back to network fetch.
+  caches.match.mockResolvedValueOnce(undefined as unknown as Response);
+  fetch.mockResolvedValueOnce(new Response('fresh html'));
+  const live = await dispatch('fetch', '/', 'navigate');
+  expect(await live.text()).toBe('fresh html');
 });

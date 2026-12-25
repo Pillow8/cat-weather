@@ -7,10 +7,11 @@ interface Props {
   scene: PetSceneState;
   paused: boolean;
   className: string;
+  placeholder: ReactNode;
   fallback: ReactNode;
 }
 
-export default function PetStage3D({ scene, paused, className, fallback }: Props) {
+export default function PetStage3D({ scene, paused, className, placeholder, fallback }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const live = useRef<ReturnType<typeof createDiorama> | null>(null);
   const [failed, setFailed] = useState(false);
@@ -51,7 +52,7 @@ export default function PetStage3D({ scene, paused, className, fallback }: Props
           <SceneBackdrop skyOnly backdrop={scene.wardrobe.backdrop} isNight={scene.isNight}
             landmark={scene.landmark} hasRainPoncho={scene.wardrobe.rainPoncho} />
         </svg>
-      ) : fallback}
+      ) : placeholder}
       <canvas ref={canvas} className="pet-canvas" aria-hidden="true" data-ready={ready} />
     </>
   );

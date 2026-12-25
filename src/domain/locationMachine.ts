@@ -88,6 +88,39 @@ function getPosition(
   }), signal);
 }
 
+export function peekCachedWeatherState(nowMs: number = Date.now()): AppWeatherState | null {
+  const city = loadLastCity();
+  if (!city) return null;
+  const key = buildLocationCacheKey(city);
+  const cached = loadWeatherCache(key, nowMs);
+  if (cached && hasUsableWeatherData(cached)) {
+    const projected = projectSnapshotForDate(cached, nowMs);
+    const offline = globalThis.navigator?.onLine === false;
+    return {
+      intentVersion: 0,
+      phase: 'ready',
+      activeLocation: city,
+      snapshot: projected,
+      presentation: mapWeatherToCat(projected, { nowMs }),
+      isRefreshing: false,
+      isLocating: false,
+      isOfflineCache: offline,
+      notice: offline ? OFFLINE_NOTICE : null,
+    };
+  }
+  return {
+    intentVersion: 0,
+    phase: 'loading',
+    activeLocation: city,
+    snapshot: null,
+    presentation: null,
+    isRefreshing: false,
+    isLocating: false,
+    isOfflineCache: false,
+    notice: null,
+  };
+}
+
 export function createWeatherController(deps: ControllerDependencies = {}): WeatherController {
   const now = deps.now ?? Date.now;
   const isOnline = deps.isOnline ?? (() => globalThis.navigator?.onLine !== false);

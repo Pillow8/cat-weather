@@ -2,6 +2,7 @@ import { Component, lazy, Suspense, useEffect, useState, useSyncExternalStore, t
 import { isGateBreed } from '../../domain/gateBreeds';
 import { resolvePetSceneState, type PetSceneInput } from '../../domain/petSceneState';
 import { getPetBreed, type CatBreedId, type DogBreedId, type PetBreedId } from '../../domain/petCatalog';
+import { buildPet3DPosterKey, loadPet3DPoster } from '../../storage/pet3dPoster';
 import { CatBreedBody, CatBreedHead } from './CatBreedsSvg';
 import { DogBreedBody, DogBreedHead } from './DogBreedsSvg';
 import { PetAccessoryLayer, PetTorsoOutfitLayer } from './PetOutfitLayer';
@@ -29,6 +30,8 @@ function subscribeMotion(notify: () => void) {
 interface PetStageProps extends Omit<PetSceneInput, 'nowMs'> {
   nowMs?: number;
   enable3D?: boolean;
+  /** Render a clean sky + shimmer placeholder without mounting WebGL or flashing 2D SVG (used during >24h loading). */
+  loadingPlaceholder?: boolean;
   paused?: boolean;
   className?: string;
   showOutfitSummary?: boolean;
@@ -45,6 +48,7 @@ export function PetStage({
   className = 'pet-stage-svg',
   showOutfitSummary = true,
   enable3D = false,
+  loadingPlaceholder = false,
   paused = false,
 }: PetStageProps) {
   const [reacting, setReacting] = useState(false);
@@ -127,6 +131,43 @@ export function PetStage({
     </>
   );
 
+  const use3D = eligible && !reduce;
+  const posterUrl = use3D ? loadPet3DPoster(buildPet3DPosterKey(scene)) : null;
+
+  const loading3DStage = (
+    <>
+      <svg
+        className={className}
+        viewBox="0 0 280 200"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        role="img"
+        aria-label={ariaLabel}
+      >
+        <SceneBackdrop
+          skyOnly
+          backdrop={wardrobe.backdrop}
+          isNight={isNight}
+          landmark={landmark}
+          hasRainPoncho={wardrobe.rainPoncho}
+        />
+      </svg>
+      {posterUrl && !loadingPlaceholder ? (
+        <img
+          className="pet-poster"
+          src={posterUrl}
+          alt=""
+          aria-hidden="true"
+          onError={(e) => {
+            e.currentTarget.style.display = 'none';
+          }}
+        />
+      ) : (
+        <span className="pet-stage-shimmer" aria-hidden="true" />
+      )}
+    </>
+  );
+
   return (
     <div className="pet-stage-wrap">
       <button
@@ -135,10 +176,18 @@ export function PetStage({
         aria-label={`摸摸${ariaLabel}`}
         onClick={() => setReacting(true)}
       >
-        {eligible && !reduce ? (
+        {loadingPlaceholder ? (
+          loading3DStage
+        ) : use3D ? (
           <StageBoundary fallback={svg}>
-            <Suspense fallback={svg}>
-              <PetStage3D scene={scene} paused={paused} className={className} fallback={svg} />
+            <Suspense fallback={loading3DStage}>
+              <PetStage3D
+                scene={scene}
+                paused={paused}
+                className={className}
+                placeholder={loading3DStage}
+                fallback={svg}
+              />
             </Suspense>
           </StageBoundary>
         ) : svg}

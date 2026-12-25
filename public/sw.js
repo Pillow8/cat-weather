@@ -71,9 +71,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Keep the installed HTML paired with its hashed modules even during a deploy.
+  // Instant atomic shell launch from SHELL_CACHE (falls back to network on first uncached visit);
+  // new deploys roll out atomically via the next SW install + activate lifecycle.
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).catch(() => caches.match('/index.html', { cacheName: SHELL_CACHE })));
+    event.respondWith(
+      caches.match('/index.html', { cacheName: SHELL_CACHE }).then((hit) => hit || fetch(request)),
+    );
     return;
   }
 

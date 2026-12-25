@@ -4,7 +4,7 @@ import { useAtmosphereTheme } from './components/useAtmosphereTheme';
 import { GlassSheet } from './components/GlassSheet';
 import { formatChinaWind } from './domain/airQualityScale';
 import { getPetBreed, type PetBreedId } from './domain/petCatalog';
-import { createWeatherController } from './domain/locationMachine';
+import { createWeatherController, peekCachedWeatherState } from './domain/locationMachine';
 import {
   FAVORITE_CITIES_KEY,
   formatFavoritePillLabel,
@@ -102,7 +102,7 @@ export function App() {
 function WeatherApp() {
   const controller = useMemo(() => createWeatherController(), []);
   const cityTriggerRef = useRef<HTMLButtonElement>(null);
-  const [state, setState] = useState<AppWeatherState>(() => controller.getState());
+  const [state, setState] = useState<AppWeatherState>(() => peekCachedWeatherState() ?? controller.getState());
   const [sheet, setSheet] = useState<{
     kind: 'city' | 'pet';
     trigger: HTMLButtonElement;
@@ -517,7 +517,15 @@ function WeatherApp() {
 
         {phase === 'loading' && !snapshot && (
           <section className="cat-stage" aria-busy="true" aria-label="正在加载天气">
-            <PetStage breedId={petBreed} mood="cloudy" snapshot={null} showOutfitSummary={false} />
+            <PetStage
+              loadingPlaceholder
+              nowMs={nowMs}
+              breedId={petBreed}
+              mood="cloudy"
+              snapshot={null}
+              location={activeLocation}
+              showOutfitSummary={false}
+            />
             <div className="skeleton-line" style={{ width: '210px', marginTop: '4px' }} />
             <div className="skeleton-line" style={{ width: '130px', height: '24px', marginTop: '8px' }} />
           </section>

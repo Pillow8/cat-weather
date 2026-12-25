@@ -734,10 +734,37 @@ ul { list-style: none; padding: 0; margin: 0; }
 
 .pet-stage-frame:has(.pet-canvas) { touch-action: pan-y; user-select: none; cursor: grab; }
 .pet-stage-frame:has(.pet-canvas):active { transform: none; cursor: grabbing; }
-.pet-canvas {
-  position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y;
+.pet-canvas, .pet-poster {
+  position: absolute; inset: 0; width: 100%; height: 100%;
   /* Match the inset and radii of the 280 × 200 SVG sky. */
   clip-path: inset(4% 2.857% round 9.286% / 13%);
+}
+.pet-canvas {
+  touch-action: pan-y;
+  transition: opacity 180ms ease;
+}
+.pet-poster {
+  object-fit: cover;
+  pointer-events: none;
+}
+.pet-stage-shimmer {
+  position: absolute;
+  left: 50%;
+  bottom: 18%;
+  width: 52%;
+  height: 20%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 42%), transparent 72%);
+  pointer-events: none;
+  animation: pet-stage-pulse 1.4s ease-in-out infinite;
+}
+[data-glass-polarity='night'] .pet-stage-shimmer {
+  background: radial-gradient(closest-side, rgb(186 208 255 / 24%), transparent 72%);
+}
+@keyframes pet-stage-pulse {
+  0%, 100% { opacity: 0.45; transform: translateX(-50%) scale(0.96); }
+  50% { opacity: 0.85; transform: translateX(-50%) scale(1.04); }
 }
 .pet-gate { width: min(100%, 528px); margin: auto; padding: max(env(safe-area-inset-top), 24px) 16px 36px; }
 .pet-gate header { display: flex; align-items: baseline; justify-content: space-between; margin: 0 6px 16px; }

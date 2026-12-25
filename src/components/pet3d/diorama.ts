@@ -4,6 +4,7 @@ import {
 } from 'three';
 import { isGateBreed } from '../../domain/gateBreeds';
 import type { PetSceneState } from '../../domain/petSceneState';
+import { buildPet3DPosterKey, savePet3DPoster } from '../../storage/pet3dPoster';
 import { sculptBody } from './body';
 import { effects } from './effects';
 import { sculptHead } from './face';
@@ -63,7 +64,7 @@ export function createDiorama(canvas: HTMLCanvasElement, fail: () => void, onRea
   let headwear: Group | undefined, umbrella: Group | undefined;
   let fx: ReturnType<typeof effects>;
   let town: Group, ground: Group;
-  let faceKey = '', bodyKey = '', propKey = '', skyKey = '', cityKey = '';
+  let faceKey = '', bodyKey = '', propKey = '', skyKey = '', cityKey = '', posterKey = '', capturedPosterKey = '';
   let neckY = 0, hideEyes = false, windy = false, storm = false, daylight = 0;
   let asleep = false, paused = true, visible = true, stopped = false;
   let frame = 0, previous = 0, time = 0, tap = -10;
@@ -169,6 +170,7 @@ export function createDiorama(canvas: HTMLCanvasElement, fail: () => void, onRea
     face.head.position.set(0, neckY, pose.neck);
     face.muzzle.visible = !scene.hideMouth;
     hideEyes = scene.hideEyes;
+    posterKey = buildPet3DPosterKey(scene);
     paused = pause;
     schedule();
   }
@@ -205,6 +207,10 @@ export function createDiorama(canvas: HTMLCanvasElement, fail: () => void, onRea
     fx.animate(time, age);
     renderer.render(world, camera);
     if (shaderFailed || stopped) return;
+    if (posterKey && capturedPosterKey !== posterKey && !target && Math.abs(angle) < .01) {
+      capturedPosterKey = posterKey;
+      savePet3DPoster(posterKey, canvas);
+    }
     if (!ready) {
       ready = true;
       onReady();
